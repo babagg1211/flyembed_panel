@@ -76,12 +76,6 @@ const initialMatchesJson = JSON.stringify(initialMatches).replace(/</g, "\\u003c
         <div class="box actions-box">
           <div class="box-top">
             <p class="box-label">Quick Controls</p>
-            <div class="box-icon" aria-hidden="true">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M12 3v18"></path>
-                <path d="M3 12h18"></path>
-              </svg>
-            </div>
           </div>
           <div class="btn-group">
             <button type="button" class="btn btn-outline" id="apiBtn">API</button>
@@ -328,7 +322,7 @@ const initialMatchesJson = JSON.stringify(initialMatches).replace(/</g, "\\u003c
         <div class="modal-body">
           <div class="form-group">
             <label>Matches API</label>
-            <div class="api-box" id="apiEndpointText">/api/matches</div>
+            <div class="api-box" id="apiEndpointText">/flyembed/matches</div>
           </div>
           <div class="modal-footer">
             <button type="button" class="btn btn-outline" id="copyApiBtn">Copy</button>
@@ -610,7 +604,7 @@ const initialMatchesJson = JSON.stringify(initialMatches).replace(/</g, "\\u003c
 
       async function syncFromServer() {
         try {
-          const res = await fetch("/api/matches", { cache: "no-store" });
+          const res = await fetch("/flyembed/matches", { cache: "no-store" });
           if (!res.ok) return;
           const data = await res.json();
           if (Array.isArray(data.matches)) {
@@ -835,7 +829,7 @@ const initialMatchesJson = JSON.stringify(initialMatches).replace(/</g, "\\u003c
         const targetMatch = isEdit ? matches[editingIndex] : null;
 
         const payload = {
-          uid: targetMatch?.uid,
+          targetId: targetMatch?.id,
           id: (matchIdInput?.value || "").trim() || getNextMatchId(),
           league: (leagueNameInput?.value || "").trim(),
           leagueLogo: (leagueLogoInput?.value || "").trim(),
@@ -857,7 +851,7 @@ const initialMatchesJson = JSON.stringify(initialMatches).replace(/</g, "\\u003c
         }
 
         try {
-          const res = await fetch("/api/matches", {
+          const res = await fetch("/flyembed/matches", {
             method: isEdit ? "PUT" : "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(payload),
@@ -910,7 +904,7 @@ const initialMatchesJson = JSON.stringify(initialMatches).replace(/</g, "\\u003c
 
           deleteBtn.setAttribute("disabled", "true");
           try {
-            const res = await fetch(`/api/matches?uid=${encodeURIComponent(match.uid)}`, {
+            const res = await fetch(`/flyembed/matches?id=${encodeURIComponent(match.id)}`, {
               method: "DELETE",
             });
             const data = await res.json();
@@ -928,7 +922,7 @@ const initialMatchesJson = JSON.stringify(initialMatches).replace(/</g, "\\u003c
 
       apiBtn?.addEventListener("click", () => {
         if (apiEndpointText) {
-          apiEndpointText.textContent = `${window.location.origin}/api/matches`;
+          apiEndpointText.textContent = `${window.location.origin}/flyembed/matches`;
         }
         toggleModal(apiModal, true);
       });
@@ -1056,7 +1050,7 @@ const initialMatchesJson = JSON.stringify(initialMatches).replace(/</g, "\\u003c
             return;
           }
 
-          const saveRes = await fetch("/api/matches", {
+          const saveRes = await fetch("/flyembed/matches", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ matches: allImported }),
@@ -1105,7 +1099,7 @@ const initialMatchesJson = JSON.stringify(initialMatches).replace(/</g, "\\u003c
         confirmDeleteAllBtn.disabled = true;
         confirmDeleteAllBtn.textContent = "Deleting...";
         try {
-          const res = await fetch("/api/matches?all=true", { method: "DELETE" });
+          const res = await fetch("/flyembed/matches?all=true", { method: "DELETE" });
           const data = await res.json();
           if (!res.ok) {
             throw new Error(data?.error || "Failed to delete all matches.");

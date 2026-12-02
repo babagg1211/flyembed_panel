@@ -6,6 +6,7 @@ function json(data, status = 200) {
     headers: {
       "Content-Type": "application/json",
       "Cache-Control": "no-store",
+      "Access-Control-Allow-Origin": "*",
     },
   });
 }
@@ -117,7 +118,7 @@ export async function POST({ request, locals }) {
     const inserted = await db
       .prepare(
         `${INSERT_SQL}
-         RETURNING uid, id, league, league_logo, team_one, team_one_logo, team_two, team_two_logo, time, date, iframe_url`
+         RETURNING id, league, league_logo, team_one, team_one_logo, team_two, team_two_logo, time, date, iframe_url`
       )
       .bind(
         payload.id,
@@ -148,9 +149,9 @@ export async function PUT({ request, locals }) {
     await ensureMatchesTable(db);
 
     const body = await request.json();
-    const uid = Number(body?.uid);
-    if (!Number.isInteger(uid) || uid <= 0) {
-      return json({ error: "Valid match uid is required." }, 400);
+    const targetId = String(body?.targetId || body?.id || "").trim();
+    if (!targetId) {
+      return json({ error: "Match id is required." }, 400);
     }
 
     const payload = normalizePayload(body);
@@ -163,8 +164,8 @@ export async function PUT({ request, locals }) {
       .prepare(
         `UPDATE matches
          SET id = ?, league = ?, league_logo = ?, team_one = ?, team_one_logo = ?, team_two = ?, team_two_logo = ?, time = ?, date = ?, iframe_url = ?
-         WHERE uid = ?
-         RETURNING uid, id, league, league_logo, team_one, team_one_logo, team_two, team_two_logo, time, date, iframe_url`
+         WHERE uid = (SELECT uid FROM matches WHERE id = ? ORDER BY uid DESC LIMIT 1)
+         RETURNING id, league, league_logo, team_one, team_one_logo, team_two, team_two_logo, time, date, iframe_url`
       )
       .bind(
         payload.id,
@@ -177,7 +178,7 @@ export async function PUT({ request, locals }) {
         payload.time,
         payload.date,
         payload.iframeUrl,
-        uid
+        targetId
       )
       .first();
 
@@ -205,26 +206,30 @@ export async function DELETE({ request, locals }) {
       return json({ success: true, deletedAll: true }, 200);
     }
 
-    let uid = Number(url.searchParams.get("uid"));
-    if (!Number.isInteger(uid) || uid <= 0) {
+    let id = String(url.searchParams.get("id") || "").trim();
+    if (!id) {
       try {
         const body = await request.json();
-        uid = Number(body?.uid);
+        id = String(body?.id || "").trim();
       } catch {
-        uid = NaN;
+        id = "";
       }
     }
 
-    if (!Number.isInteger(uid) || uid <= 0) {
-      return json({ error: "Valid match uid is required." }, 400);
+    if (!id) {
+      return json({ error: "Match id is required." }, 400);
     }
 
-    const result = await db.prepare("DELETE FROM matches WHERE uid = ?").bind(uid).run();
+    const result = await db
+      .prepare("DELETE FROM matches WHERE uid = (SELECT uid FROM matches WHERE id = ? ORDER BY uid DESC LIMIT 1)")
+      .bind(id)
+      .run();
+
     if (!result?.meta?.changes) {
       return json({ error: "Match not found." }, 404);
     }
 
-    return json({ success: true, uid }, 200);
+    return json({ success: true, id }, 200);
   } catch (err) {
     return json({ error: err?.message || "Failed to delete match." }, 500);
   }

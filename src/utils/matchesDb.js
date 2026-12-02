@@ -21,7 +21,6 @@ export async function ensureMatchesTable(db) {
 
 export function mapMatchRow(row) {
   return {
-    uid: row.uid,
     id: row.id || "",
     league: row.league || "",
     leagueLogo: row.league_logo || "",
@@ -38,7 +37,7 @@ export function mapMatchRow(row) {
 export async function listMatches(db) {
   await ensureMatchesTable(db);
   const { results } = await db
-    .prepare("SELECT uid, id, league, league_logo, team_one, team_one_logo, team_two, team_two_logo, time, date, iframe_url FROM matches ORDER BY uid DESC")
+    .prepare("SELECT id, league, league_logo, team_one, team_one_logo, team_two, team_two_logo, time, date, iframe_url FROM matches ORDER BY uid DESC")
     .all();
   return (results || []).map(mapMatchRow);
 }
