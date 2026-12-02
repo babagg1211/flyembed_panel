@@ -1,0 +1,1152 @@
+---
+import { listMatches } from "../utils/matchesDb.js";
+import "../styles/global.css";
+
+let initialMatches = [];
+try {
+  const db = Astro.locals?.runtime?.env?.DB;
+  if (db) {
+    initialMatches = await listMatches(db);
+  }
+} catch {
+  initialMatches = [];
+}
+const initialMatchesJson = JSON.stringify(initialMatches).replace(/</g, "\\u003c");
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin Panel</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <!-- Header -->
+    <header class="header">
+      <div class="header-inner">
+        <div class="header-brand">
+          <h1 class="header-title">Admin Panel</h1>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container">
+      <!-- Top Stats & Action Box -->
+      <section class="top-grid">
+        <div class="box">
+          <div class="box-top">
+            <p class="box-label">Total Match</p>
+            <div class="box-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="9"></circle>
+                <path d="M12 7v5l3 2"></path>
+              </svg>
+            </div>
+          </div>
+          <p class="box-value" id="totalMatch">0</p>
+          <p class="box-sub">Total fixtures in table</p>
+        </div>
+
+        <div class="box">
+          <div class="box-top">
+            <p class="box-label">Total League</p>
+            <div class="box-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path>
+                <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path>
+                <path d="M4 22h16"></path>
+                <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path>
+                <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path>
+                <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path>
+              </svg>
+            </div>
+          </div>
+          <p class="box-value" id="totalLeague">0</p>
+          <p class="box-sub">Active leagues tracked</p>
+        </div>
+
+        <div class="box actions-box">
+          <div class="box-top">
+            <p class="box-label">Quick Controls</p>
+            <div class="box-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 3v18"></path>
+                <path d="M3 12h18"></path>
+              </svg>
+            </div>
+          </div>
+          <div class="btn-group">
+            <button type="button" class="btn btn-outline" id="apiBtn">API</button>
+            <button type="button" class="btn btn-dark" id="logoutBtn">Logout</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Matches Table Section -->
+      <section class="table-card">
+        <div class="table-header">
+          <div class="table-actions">
+            <button type="button" class="btn btn-sm btn-delete" id="openDeleteAllModalBtn">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+                <path d="M7 21q-.825 0-1.412-.587T5 19V6H4V4h5V3h6v1h5v2h-1v13q0 .825-.587 1.413T17 21H7ZM17 6H7v13h10V6ZM9 17h2V8H9v9Zm4 0h2V8h-2v9ZM7 6v13V6Z"/>
+              </svg>
+              All Match Delete
+            </button>
+            <button type="button" class="btn btn-outline btn-add" id="openDownloadModalBtn">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" height="17px" width="17px" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M12 3v12"></path>
+                <path d="m7 10 5 5 5-5"></path>
+                <path d="M5 20h14"></path>
+              </svg>
+              Download Schedule
+            </button>
+            <button type="button" class="btn btn-primary btn-add" id="openAddModalBtn">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" height="17px" width="17px" fill="currentColor" aria-hidden="true">
+                <path d="M11,17h2V13h4V11H13V7H11v4H7v2h4v4Zm1,5q-2.07,0-3.9-0.79q-1.82-0.79-3.17-2.14Q3.58,17.73 2.79,15.9T2,12Q2,9.92 2.79,8.1Q3.58,6.27 4.93,4.93Q6.28,3.57 8.1,2.79Q9.93,2 12,2t3.9,0.79t3.17,2.14q1.35,1.35 2.14,3.17Q22,9.92 22,12t-0.79,3.9t-2.14,3.17q-1.35,1.35-3.17,2.14T12,22Zm0-2q3.35,0 5.68-2.32T20,12T17.68,6.32T12,4T6.33,6.32T4,12t2.33,5.68T12,20Zm0-8Z"/>
+              </svg>
+              Add Match
+            </button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>ID</th>
+                <th>Match / Teams</th>
+                <th>League</th>
+                <th>Date &amp; Time</th>
+                <th>Iframe / Stream</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="matchTableBody">
+              <tr>
+                <td colspan="7" class="empty-row">No matches added yet. Click "Add Match" to add one.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <!-- Add / Edit Match Modal -->
+    <div class="modal-backdrop" id="matchModal" aria-hidden="true">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="matchModalTitle">
+        <div class="modal-header">
+          <h3 class="modal-title" id="matchModalTitle">Add Match</h3>
+          <button type="button" class="modal-close" id="closeMatchModalBtn" aria-label="Close">&times;</button>
+        </div>
+
+        <form class="modal-body" id="matchForm">
+          <div class="form-group">
+            <label for="matchId">Match ID</label>
+            <input type="text" id="matchId" placeholder="e.g. 101" required />
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="teamOne">Team 1 Name</label>
+              <input type="text" id="teamOne" placeholder="e.g. Real Madrid" required />
+            </div>
+            <div class="form-group">
+              <label for="teamOneLogo">Team 1 Logo URL</label>
+              <input type="text" id="teamOneLogo" placeholder="https://example.com/team1.png" />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="teamTwo">Team 2 Name</label>
+              <input type="text" id="teamTwo" placeholder="e.g. Barcelona" required />
+            </div>
+            <div class="form-group">
+              <label for="teamTwoLogo">Team 2 Logo URL</label>
+              <input type="text" id="teamTwoLogo" placeholder="https://example.com/team2.png" />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="leagueName">League Name</label>
+              <input type="text" id="leagueName" placeholder="e.g. La Liga" required />
+            </div>
+            <div class="form-group">
+              <label for="leagueLogo">League Logo URL</label>
+              <input type="text" id="leagueLogo" placeholder="https://example.com/league.png" />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="matchDate">Date</label>
+              <input type="date" id="matchDate" required />
+            </div>
+            <div class="form-group">
+              <label for="matchTime">Time</label>
+              <input type="time" id="matchTime" required />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="iframeUrl">Iframe URL</label>
+            <input type="text" id="iframeUrl" placeholder="https://example.com/embed/match" />
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline" id="cancelMatchModalBtn">Cancel</button>
+            <button type="submit" class="btn btn-primary" id="submitMatchBtn">Save Match</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Download Schedule Modal -->
+    <div class="modal-backdrop" id="scheduleModal" aria-hidden="true">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="scheduleModalTitle">
+        <div class="modal-header">
+          <h3 class="modal-title" id="scheduleModalTitle">Download Schedule</h3>
+          <button type="button" class="modal-close" id="closeScheduleModalBtn" aria-label="Close">&times;</button>
+        </div>
+
+        <form class="modal-body" id="scheduleForm">
+          <div class="form-group">
+            <label for="scheduleDate">Select Date</label>
+            <input type="date" id="scheduleDate" required />
+          </div>
+
+          <div class="form-group">
+            <div class="league-header-row">
+              <label>Select Leagues</label>
+              <button type="button" class="league-toggle-all" id="toggleAllLeaguesBtn">Select All</button>
+            </div>
+
+            <div class="league-grid" id="leagueGrid">
+              <label class="league-option">
+                <span class="league-option-logo">
+                  <img src="https://a.espncdn.com/redesign/assets/img/icons/ESPN-icon-soccer.png" alt="Soccer logo" />
+                </span>
+                <span class="league-option-info">
+                  <span class="league-option-name">Soccer</span>
+                  <span class="league-option-sub">All Soccer Leagues</span>
+                </span>
+                <input type="checkbox" name="leagueSport" value="soccer" checked />
+              </label>
+
+              <label class="league-option">
+                <span class="league-option-logo">
+                  <img src="https://a.espncdn.com/i/teamlogos/leagues/500/nba.png" alt="NBA logo" />
+                </span>
+                <span class="league-option-info">
+                  <span class="league-option-name">NBA</span>
+                  <span class="league-option-sub">Basketball</span>
+                </span>
+                <input type="checkbox" name="leagueSport" value="nba" />
+              </label>
+
+              <label class="league-option">
+                <span class="league-option-logo">
+                  <img src="https://a.espncdn.com/i/teamlogos/leagues/500/nhl.png" alt="NHL logo" />
+                </span>
+                <span class="league-option-info">
+                  <span class="league-option-name">NHL</span>
+                  <span class="league-option-sub">Hockey</span>
+                </span>
+                <input type="checkbox" name="leagueSport" value="nhl" />
+              </label>
+
+              <label class="league-option">
+                <span class="league-option-logo">
+                  <img src="https://a.espncdn.com/i/teamlogos/leagues/500/nfl.png" alt="NFL logo" />
+                </span>
+                <span class="league-option-info">
+                  <span class="league-option-name">NFL</span>
+                  <span class="league-option-sub">Pro Football</span>
+                </span>
+                <input type="checkbox" name="leagueSport" value="nfl" />
+              </label>
+
+              <label class="league-option">
+                <span class="league-option-logo">
+                  <img src="https://a.espncdn.com/redesign/assets/img/icons/ESPN-icon-football-college.png" alt="NCAAF logo" />
+                </span>
+                <span class="league-option-info">
+                  <span class="league-option-name">NCAAF</span>
+                  <span class="league-option-sub">College Football</span>
+                </span>
+                <input type="checkbox" name="leagueSport" value="cfb" />
+              </label>
+            </div>
+          </div>
+
+          <div class="download-status" id="downloadStatus"></div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline" id="cancelScheduleModalBtn">Cancel</button>
+            <button type="submit" class="btn btn-primary" id="submitScheduleBtn">Download</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Delete All Confirmation Modal -->
+    <div class="modal-backdrop" id="deleteAllModal" aria-hidden="true">
+      <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="deleteAllModalTitle">
+        <div class="modal-header">
+          <h3 class="modal-title" id="deleteAllModalTitle">Confirm Delete</h3>
+          <button type="button" class="modal-close" id="closeDeleteAllModalBtn" aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body confirm-body">
+          <div class="confirm-q-badge" aria-hidden="true">?</div>
+          <p class="confirm-heading">Delete all matches?</p>
+          <p class="confirm-text">Are you sure you want to delete all matches from the database?</p>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline" id="cancelDeleteAllModalBtn">Cancel</button>
+            <button type="button" class="btn btn-delete" id="confirmDeleteAllBtn">Confirm Delete</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- API Info Modal -->
+    <div class="modal-backdrop" id="apiModal" aria-hidden="true">
+      <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="apiModalTitle">
+        <div class="modal-header">
+          <h3 class="modal-title" id="apiModalTitle">API Endpoint</h3>
+          <button type="button" class="modal-close" id="closeApiModalBtn" aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label>Matches API</label>
+            <div class="api-box" id="apiEndpointText">/api/matches</div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline" id="copyApiBtn">Copy</button>
+            <button type="button" class="btn btn-primary" id="okApiBtn">Done</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script id="initialMatchesData" type="application/json" set:html={initialMatchesJson}></script>
+
+    <script is:inline>
+      let matches = [];
+      let editingIndex = -1;
+      let isSaving = false;
+
+      try {
+        const rawJson = document.getElementById("initialMatchesData")?.textContent || "[]";
+        matches = JSON.parse(rawJson);
+      } catch {
+        matches = [];
+      }
+
+      const totalMatchEl = document.getElementById("totalMatch");
+      const totalLeagueEl = document.getElementById("totalLeague");
+      const matchTableBody = document.getElementById("matchTableBody");
+
+      const matchModal = document.getElementById("matchModal");
+      const matchModalTitle = document.getElementById("matchModalTitle");
+      const submitMatchBtn = document.getElementById("submitMatchBtn");
+      const openAddModalBtn = document.getElementById("openAddModalBtn");
+      const closeMatchModalBtn = document.getElementById("closeMatchModalBtn");
+      const cancelMatchModalBtn = document.getElementById("cancelMatchModalBtn");
+      const matchForm = document.getElementById("matchForm");
+
+      const matchIdInput = document.getElementById("matchId");
+      const leagueNameInput = document.getElementById("leagueName");
+      const leagueLogoInput = document.getElementById("leagueLogo");
+      const teamOneInput = document.getElementById("teamOne");
+      const teamOneLogoInput = document.getElementById("teamOneLogo");
+      const teamTwoInput = document.getElementById("teamTwo");
+      const teamTwoLogoInput = document.getElementById("teamTwoLogo");
+      const matchTimeInput = document.getElementById("matchTime");
+      const matchDateInput = document.getElementById("matchDate");
+      const iframeUrlInput = document.getElementById("iframeUrl");
+
+      const apiBtn = document.getElementById("apiBtn");
+      const apiModal = document.getElementById("apiModal");
+      const closeApiModalBtn = document.getElementById("closeApiModalBtn");
+      const okApiBtn = document.getElementById("okApiBtn");
+      const copyApiBtn = document.getElementById("copyApiBtn");
+      const apiEndpointText = document.getElementById("apiEndpointText");
+
+      const logoutBtn = document.getElementById("logoutBtn");
+      const scheduleModal = document.getElementById("scheduleModal");
+      const openDownloadModalBtn = document.getElementById("openDownloadModalBtn");
+      const closeScheduleModalBtn = document.getElementById("closeScheduleModalBtn");
+      const cancelScheduleModalBtn = document.getElementById("cancelScheduleModalBtn");
+      const scheduleForm = document.getElementById("scheduleForm");
+      const scheduleDateInput = document.getElementById("scheduleDate");
+      const toggleAllLeaguesBtn = document.getElementById("toggleAllLeaguesBtn");
+      const submitScheduleBtn = document.getElementById("submitScheduleBtn");
+      const downloadStatusEl = document.getElementById("downloadStatus");
+
+      const deleteAllModal = document.getElementById("deleteAllModal");
+      const openDeleteAllModalBtn = document.getElementById("openDeleteAllModalBtn");
+      const closeDeleteAllModalBtn = document.getElementById("closeDeleteAllModalBtn");
+      const cancelDeleteAllModalBtn = document.getElementById("cancelDeleteAllModalBtn");
+      const confirmDeleteAllBtn = document.getElementById("confirmDeleteAllBtn");
+
+      const SPORT_CONFIGS = {
+        soccer: {
+          label: "Soccer",
+          url: "https://site.api.espn.com/apis/site/v2/sports/soccer/all/scoreboard",
+          defaultLeague: "Soccer",
+          defaultLogo: "",
+        },
+        nba: {
+          label: "NBA",
+          url: "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard",
+          defaultLeague: "NBA",
+          defaultLogo: "https://a.espncdn.com/i/teamlogos/leagues/500/nba.png",
+        },
+        nhl: {
+          label: "NHL",
+          url: "https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/scoreboard",
+          defaultLeague: "NHL",
+          defaultLogo: "https://a.espncdn.com/i/teamlogos/leagues/500/nhl.png",
+        },
+        nfl: {
+          label: "NFL",
+          url: "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard",
+          defaultLeague: "NFL",
+          defaultLogo: "https://a.espncdn.com/i/teamlogos/leagues/500/nfl.png",
+        },
+        cfb: {
+          label: "NCAAF",
+          url: "https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard",
+          defaultLeague: "NCAAF",
+          defaultLogo: "https://a.espncdn.com/redesign/assets/img/icons/ESPN-icon-football-college.png",
+        },
+      };
+
+      function getTodayYmd() {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, "0");
+        const d = String(now.getDate()).padStart(2, "0");
+        return `${y}-${m}-${d}`;
+      }
+
+      if (scheduleDateInput && !scheduleDateInput.value) {
+        scheduleDateInput.value = getTodayYmd();
+      }
+
+      function formatLocalParts(isoDate, fallbackDate) {
+        if (!isoDate) return { date: fallbackDate || getTodayYmd(), time: "00:00" };
+        const parsed = new Date(isoDate);
+        if (Number.isNaN(parsed.getTime())) {
+          return { date: fallbackDate || getTodayYmd(), time: "00:00" };
+        }
+        const y = parsed.getFullYear();
+        const m = String(parsed.getMonth() + 1).padStart(2, "0");
+        const d = String(parsed.getDate()).padStart(2, "0");
+        const hh = String(parsed.getHours()).padStart(2, "0");
+        const mm = String(parsed.getMinutes()).padStart(2, "0");
+        return { date: `${y}-${m}-${d}`, time: `${hh}:${mm}` };
+      }
+
+      const KNOWN_LEAGUE_LOGOS = {
+        "english premier league": "https://a.espncdn.com/i/leaguelogos/soccer/500-dark/23.png",
+        "premier league": "https://a.espncdn.com/i/leaguelogos/soccer/500-dark/23.png",
+        "laliga": "https://a.espncdn.com/i/leaguelogos/soccer/500/15.png",
+        "spanish laliga": "https://a.espncdn.com/i/leaguelogos/soccer/500/15.png",
+        "uefa champions league": "https://a.espncdn.com/i/leaguelogos/soccer/500/2.png",
+        "uefa europa league": "https://a.espncdn.com/i/leaguelogos/soccer/500/2310.png",
+        "italian serie a": "https://a.espncdn.com/i/leaguelogos/soccer/500/12.png",
+        "german bundesliga": "https://a.espncdn.com/i/leaguelogos/soccer/500/10.png",
+        "german cup": "https://a.espncdn.com/i/leaguelogos/soccer/500/2061.png",
+        "dfb-pokal": "https://a.espncdn.com/i/leaguelogos/soccer/500/2061.png",
+        "french ligue 1": "https://a.espncdn.com/i/leaguelogos/soccer/500/9.png",
+        "spfl premiership": "https://a.espncdn.com/i/leaguelogos/soccer/500/45.png",
+        "scottish premiership": "https://a.espncdn.com/i/leaguelogos/soccer/500/45.png",
+        "knvb beker": "https://a.espncdn.com/i/leaguelogos/soccer/500/3957.png",
+        "fa cup": "https://a.espncdn.com/i/leaguelogos/soccer/500/40.png",
+        "efl cup": "https://a.espncdn.com/i/leaguelogos/soccer/500/41.png",
+        "carabao cup": "https://a.espncdn.com/i/leaguelogos/soccer/500/41.png",
+        "major league soccer": "https://a.espncdn.com/i/leaguelogos/soccer/500/19.png",
+        "mls": "https://a.espncdn.com/i/leaguelogos/soccer/500/19.png",
+        "brasileiro serie a": "https://a.espncdn.com/i/leaguelogos/soccer/500/85.png",
+        "nba": "https://a.espncdn.com/i/teamlogos/leagues/500/nba.png",
+        "nhl": "https://a.espncdn.com/i/teamlogos/leagues/500/nhl.png",
+        "nfl": "https://a.espncdn.com/i/teamlogos/leagues/500/nfl.png",
+        "ncaaf": "https://a.espncdn.com/redesign/assets/img/icons/ESPN-icon-football-college.png",
+        "ncaa football": "https://a.espncdn.com/redesign/assets/img/icons/ESPN-icon-football-college.png",
+      };
+
+      function formatLeagueSlug(slug) {
+        if (!slug) return "";
+        const cleaned = String(slug)
+          .replace(/^\d{4}(?:-\d{2})?-/, "")
+          .replace(/-20\d{2}$/, "")
+          .replace(/---/g, " ")
+          .replace(/-/g, " ")
+          .trim();
+        if (!cleaned) return "";
+        return cleaned.replace(/\b\w/g, (ch) => ch.toUpperCase());
+      }
+
+      function extractLeagueIdFromUid(uid) {
+        const match = String(uid || "").match(/~l:(\d+)~/);
+        if (!match) return "";
+        const lid = match[1];
+        return lid === "700" ? "" : lid;
+      }
+
+      function resolveLeagueInfo(ev, comp, leagueMap, leaguesList, sportCfg) {
+        const directLeague =
+          ev?.league ||
+          comp?.league ||
+          leagueMap.get(String(ev?.season?.slug || "")) ||
+          leagueMap.get(String(ev?.league?.id || "")) ||
+          (leaguesList[0]?.name || leaguesList[0]?.abbreviation ? leaguesList[0] : null);
+
+        let name = "";
+        if (sportCfg && sportCfg.defaultLeague !== "Soccer") {
+          name = directLeague?.abbreviation || directLeague?.name || sportCfg.defaultLeague;
+        } else {
+          name = directLeague?.name || directLeague?.shortName || "";
+          if (!name && comp?.altGameNote) {
+            name = String(comp.altGameNote).split(",")[0].trim();
+          }
+          if (!name && ev?.season?.slug) {
+            name = formatLeagueSlug(ev.season.slug);
+          }
+          if (!name) name = sportCfg?.defaultLeague || "Soccer";
+        }
+
+        const uidLeagueId = sportCfg?.defaultLeague === "Soccer" ? extractLeagueIdFromUid(ev?.uid) : "";
+        const logo =
+          directLeague?.logos?.[0]?.href ||
+          directLeague?.logo ||
+          KNOWN_LEAGUE_LOGOS[name.toLowerCase()] ||
+          (uidLeagueId ? `https://a.espncdn.com/i/leaguelogos/soccer/500/${uidLeagueId}.png` : "") ||
+          sportCfg?.defaultLogo ||
+          "";
+
+        return { name, logo };
+      }
+
+      function parseEspnEvents(data, selectedDate, sportKey) {
+        const sportCfg = SPORT_CONFIGS[sportKey] || SPORT_CONFIGS.soccer;
+        const leagueMap = new Map();
+        const leaguesList = Array.isArray(data?.leagues) ? data.leagues : [];
+        for (const lg of leaguesList) {
+          if (lg?.id) leagueMap.set(String(lg.id), lg);
+          if (lg?.slug) leagueMap.set(String(lg.slug), lg);
+          if (lg?.abbreviation) leagueMap.set(String(lg.abbreviation), lg);
+        }
+
+        const events = Array.isArray(data?.events) ? data.events : [];
+        const parsed = [];
+
+        for (const ev of events) {
+          const comp = Array.isArray(ev?.competitions) ? ev.competitions[0] : null;
+          const competitors = Array.isArray(comp?.competitors) ? comp.competitors : [];
+          if (competitors.length < 2) continue;
+
+          const home = competitors.find((c) => c?.homeAway === "home") || competitors[0];
+          const away = competitors.find((c) => c?.homeAway === "away") || competitors[1];
+
+          const teamOne = home?.team?.displayName || home?.team?.shortDisplayName || home?.team?.name || "";
+          const teamTwo = away?.team?.displayName || away?.team?.shortDisplayName || away?.team?.name || "";
+          if (!teamOne || !teamTwo) continue;
+
+          const teamOneLogo = home?.team?.logo || home?.team?.logos?.[0]?.href || "";
+          const teamTwoLogo = away?.team?.logo || away?.team?.logos?.[0]?.href || "";
+          const leagueInfo = resolveLeagueInfo(ev, comp, leagueMap, leaguesList, sportCfg);
+
+          const dt = formatLocalParts(ev?.date || comp?.date, selectedDate);
+          const id = String(ev?.id || comp?.id || "").trim();
+          if (!id) continue;
+
+          parsed.push({
+            id,
+            league: leagueInfo.name,
+            leagueLogo: leagueInfo.logo,
+            teamOne,
+            teamOneLogo,
+            teamTwo,
+            teamTwoLogo,
+            time: dt.time,
+            date: dt.date,
+            iframeUrl: "",
+          });
+        }
+
+        return parsed;
+      }
+
+      async function fetchEspnSchedule(sportKey, espnDates) {
+        const sportCfg = SPORT_CONFIGS[sportKey] || SPORT_CONFIGS.soccer;
+        try {
+          const params = new URLSearchParams({ sport: sportKey });
+          if (espnDates) params.set("dates", espnDates);
+          const res = await fetch(`/api/schedule?${params.toString()}`, { cache: "no-store" });
+          if (res.ok) return await res.json();
+        } catch {
+          // Fall back to direct browser fetch below
+        }
+
+        const directUrl = espnDates ? `${sportCfg.url}?dates=${encodeURIComponent(espnDates)}` : sportCfg.url;
+        const directRes = await fetch(directUrl);
+        if (!directRes.ok) {
+          throw new Error(`${sportCfg.label} API returned status ${directRes.status}`);
+        }
+        return await directRes.json();
+      }
+
+      async function syncFromServer() {
+        try {
+          const res = await fetch("/api/matches", { cache: "no-store" });
+          if (!res.ok) return;
+          const data = await res.json();
+          if (Array.isArray(data.matches)) {
+            matches = data.matches;
+            render();
+          }
+        } catch {
+          // Ignore background polling errors
+        }
+      }
+
+      function escapeHtml(text) {
+        const div = document.createElement("div");
+        div.textContent = String(text ?? "");
+        return div.innerHTML;
+      }
+
+      function getInitials(name) {
+        return (
+          String(name || "?")
+            .trim()
+            .split(/\s+/)
+            .slice(0, 2)
+            .map((part) => part[0] || "")
+            .join("")
+            .toUpperCase() || "?"
+        );
+      }
+
+      function renderLogo(url, name) {
+        const initials = escapeHtml(getInitials(name));
+        if (url && url.trim()) {
+          return `
+            <span class="logo-box">
+              <img
+                src="${escapeHtml(url.trim())}"
+                alt="${escapeHtml(name)} logo"
+                onerror="this.parentElement.innerHTML='<span class=\\'logo-fallback\\'>${initials}</span>'"
+              />
+            </span>
+          `;
+        }
+        return `<span class="logo-box"><span class="logo-fallback">${initials}</span></span>`;
+      }
+
+      function formatTime(timeStr) {
+        if (!timeStr) return "-";
+        const parts = timeStr.split(":");
+        if (parts.length < 2) return escapeHtml(timeStr);
+        const h = Number(parts[0]);
+        const m = parts[1];
+        if (Number.isNaN(h)) return escapeHtml(timeStr);
+        const period = h >= 12 ? "PM" : "AM";
+        const hour12 = h % 12 || 12;
+        return `${String(hour12).padStart(2, "0")}:${m} ${period}`;
+      }
+
+      function formatDate(dateStr) {
+        if (!dateStr) return "-";
+        const parsed = new Date(`${dateStr}T00:00:00`);
+        if (Number.isNaN(parsed.getTime())) return escapeHtml(dateStr);
+        return parsed.toLocaleDateString([], {
+          year: "numeric",
+          month: "short",
+          day: "2-digit",
+        });
+      }
+
+      function renderStreamCell(url) {
+        const cleanUrl = (url || "").trim();
+        if (!cleanUrl) {
+          return `
+            <span class="no-channel">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"></circle>
+                <path d="M5.6 5.6l12.8 12.8"></path>
+              </svg>
+              No channel found
+            </span>
+          `;
+        }
+        return `
+          <a href="${escapeHtml(cleanUrl)}" target="_blank" rel="noopener noreferrer" class="btn-stream">
+            <span class="stream-play" aria-hidden="true">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="10" height="10" fill="currentColor">
+                <path d="M8 5v14l11-7z"/>
+              </svg>
+            </span>
+            Open Stream
+          </a>
+        `;
+      }
+
+      function getNextMatchId() {
+        const numericIds = matches
+          .map((m) => Number(m.id))
+          .filter((n) => !Number.isNaN(n) && Number.isFinite(n));
+        if (numericIds.length === 0) return "101";
+        return String(Math.max(...numericIds) + 1);
+      }
+
+      function render() {
+        if (!totalMatchEl || !totalLeagueEl || !matchTableBody) return;
+
+        totalMatchEl.textContent = String(matches.length);
+        const uniqueLeagues = new Set(matches.map((m) => m.league.trim().toLowerCase()).filter(Boolean));
+        totalLeagueEl.textContent = String(uniqueLeagues.size);
+
+        if (matches.length === 0) {
+          matchTableBody.innerHTML = `
+            <tr>
+              <td colspan="7" class="empty-row">No matches added yet. Click "Add Match" to add one.</td>
+            </tr>
+          `;
+          return;
+        }
+
+        matchTableBody.innerHTML = matches
+          .map((match, index) => `
+              <tr>
+                <td><span class="row-num">${index + 1}</span></td>
+                <td><span class="id-pill">#${escapeHtml(match.id)}</span></td>
+                <td>
+                  <div class="teams-cell">
+                    <span class="team-item">
+                      ${renderLogo(match.teamOneLogo, match.teamOne)}
+                      <span class="team-name">${escapeHtml(match.teamOne)}</span>
+                    </span>
+                    <span class="match-vs">VS</span>
+                    <span class="team-item">
+                      ${renderLogo(match.teamTwoLogo, match.teamTwo)}
+                      <span class="team-name">${escapeHtml(match.teamTwo)}</span>
+                    </span>
+                  </div>
+                </td>
+                <td>
+                  <div class="entity-cell">
+                    ${renderLogo(match.leagueLogo, match.league)}
+                    <span>${escapeHtml(match.league)}</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="datetime-inline">
+                    <span class="dt-time">${escapeHtml(formatTime(match.time))}</span>
+                    <span class="dt-sep">/</span>
+                    <span class="dt-date">${escapeHtml(formatDate(match.date))}</span>
+                  </div>
+                </td>
+                <td>${renderStreamCell(match.iframeUrl)}</td>
+                <td>
+                  <div class="action-btns">
+                    <button type="button" class="btn btn-sm btn-edit" data-edit-index="${index}">
+                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+                        <path d="M5 19h1.425L16.2 9.225L14.775 7.8L5 17.575V19Zm-2 2v-4.25L16.2 3.575q.3-.275.663-.425t.762-.15q.4 0 .775.15t.65.45L20.425 5q.3.275.438.65T21 6.4q0 .4-.137.763t-.438.662L7.25 21H3ZM19 6.4L17.6 5L19 6.4Zm-3.525 2.125l-.7-.725L16.2 9.225l-.725-.7Z"/>
+                      </svg>
+                      Edit
+                    </button>
+                    <button type="button" class="btn btn-sm btn-delete" data-delete-index="${index}">
+                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+                        <path d="M7 21q-.825 0-1.412-.587T5 19V6H4V4h5V3h6v1h5v2h-1v13q0 .825-.587 1.413T17 21H7ZM17 6H7v13h10V6ZM9 17h2V8H9v9Zm4 0h2V8h-2v9ZM7 6v13V6Z"/>
+                      </svg>
+                      Delete
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            `)
+          .join("");
+      }
+
+      function toggleModal(modal, open) {
+        if (!modal) return;
+        modal.classList.toggle("open", open);
+        modal.setAttribute("aria-hidden", open ? "false" : "true");
+      }
+
+      function openAddModal() {
+        editingIndex = -1;
+        matchForm?.reset();
+        if (matchModalTitle) matchModalTitle.textContent = "Add Match";
+        if (submitMatchBtn) submitMatchBtn.textContent = "Save Match";
+        if (matchIdInput) matchIdInput.value = getNextMatchId();
+        toggleModal(matchModal, true);
+        teamOneInput?.focus();
+      }
+
+      function openEditModal(index) {
+        const match = matches[index];
+        if (!match) return;
+        editingIndex = index;
+        if (matchModalTitle) matchModalTitle.textContent = "Edit Match";
+        if (submitMatchBtn) submitMatchBtn.textContent = "Update Match";
+
+        if (matchIdInput) matchIdInput.value = match.id || "";
+        if (leagueNameInput) leagueNameInput.value = match.league || "";
+        if (leagueLogoInput) leagueLogoInput.value = match.leagueLogo || "";
+        if (teamOneInput) teamOneInput.value = match.teamOne || "";
+        if (teamOneLogoInput) teamOneLogoInput.value = match.teamOneLogo || "";
+        if (teamTwoInput) teamTwoInput.value = match.teamTwo || "";
+        if (teamTwoLogoInput) teamTwoLogoInput.value = match.teamTwoLogo || "";
+        if (matchTimeInput) matchTimeInput.value = match.time || "";
+        if (matchDateInput) matchDateInput.value = match.date || "";
+        if (iframeUrlInput) iframeUrlInput.value = match.iframeUrl || "";
+
+        toggleModal(matchModal, true);
+        teamOneInput?.focus();
+      }
+
+      openAddModalBtn?.addEventListener("click", openAddModal);
+      closeMatchModalBtn?.addEventListener("click", () => toggleModal(matchModal, false));
+      cancelMatchModalBtn?.addEventListener("click", () => toggleModal(matchModal, false));
+
+      matchModal?.addEventListener("click", (e) => {
+        if (e.target === matchModal) toggleModal(matchModal, false);
+      });
+
+      matchForm?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (isSaving) return;
+
+        const isEdit = editingIndex >= 0 && editingIndex < matches.length;
+        const targetMatch = isEdit ? matches[editingIndex] : null;
+
+        const payload = {
+          uid: targetMatch?.uid,
+          id: (matchIdInput?.value || "").trim() || getNextMatchId(),
+          league: (leagueNameInput?.value || "").trim(),
+          leagueLogo: (leagueLogoInput?.value || "").trim(),
+          teamOne: (teamOneInput?.value || "").trim(),
+          teamOneLogo: (teamOneLogoInput?.value || "").trim(),
+          teamTwo: (teamTwoInput?.value || "").trim(),
+          teamTwoLogo: (teamTwoLogoInput?.value || "").trim(),
+          time: matchTimeInput?.value || "",
+          date: matchDateInput?.value || "",
+          iframeUrl: (iframeUrlInput?.value || "").trim(),
+        };
+
+        if (!payload.league || !payload.teamOne || !payload.teamTwo || !payload.time || !payload.date) return;
+
+        isSaving = true;
+        if (submitMatchBtn) {
+          submitMatchBtn.disabled = true;
+          submitMatchBtn.textContent = isEdit ? "Updating..." : "Saving...";
+        }
+
+        try {
+          const res = await fetch("/api/matches", {
+            method: isEdit ? "PUT" : "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            throw new Error(data?.error || "Failed to save match.");
+          }
+
+          if (isEdit && data.match) {
+            matches[editingIndex] = data.match;
+          } else if (data.match) {
+            matches.unshift(data.match);
+          } else {
+            await syncFromServer();
+          }
+
+          render();
+          matchForm.reset();
+          editingIndex = -1;
+          toggleModal(matchModal, false);
+        } catch (err) {
+          alert(err?.message || "Could not save match to database.");
+        } finally {
+          isSaving = false;
+          if (submitMatchBtn) {
+            submitMatchBtn.disabled = false;
+            submitMatchBtn.textContent = editingIndex >= 0 ? "Update Match" : "Save Match";
+          }
+        }
+      });
+
+      matchTableBody?.addEventListener("click", async (e) => {
+        const target = e.target;
+        if (!(target instanceof Element)) return;
+
+        const editBtn = target.closest("[data-edit-index]");
+        if (editBtn) {
+          const index = Number(editBtn.getAttribute("data-edit-index"));
+          if (!Number.isNaN(index)) openEditModal(index);
+          return;
+        }
+
+        const deleteBtn = target.closest("[data-delete-index]");
+        if (deleteBtn) {
+          const index = Number(deleteBtn.getAttribute("data-delete-index"));
+          if (Number.isNaN(index)) return;
+          const match = matches[index];
+          if (!match) return;
+
+          deleteBtn.setAttribute("disabled", "true");
+          try {
+            const res = await fetch(`/api/matches?uid=${encodeURIComponent(match.uid)}`, {
+              method: "DELETE",
+            });
+            const data = await res.json();
+            if (!res.ok) {
+              throw new Error(data?.error || "Failed to delete match.");
+            }
+            matches.splice(index, 1);
+            render();
+          } catch (err) {
+            alert(err?.message || "Could not delete match from database.");
+            deleteBtn.removeAttribute("disabled");
+          }
+        }
+      });
+
+      apiBtn?.addEventListener("click", () => {
+        if (apiEndpointText) {
+          apiEndpointText.textContent = `${window.location.origin}/api/matches`;
+        }
+        toggleModal(apiModal, true);
+      });
+
+      closeApiModalBtn?.addEventListener("click", () => toggleModal(apiModal, false));
+      okApiBtn?.addEventListener("click", () => toggleModal(apiModal, false));
+
+      apiModal?.addEventListener("click", (e) => {
+        if (e.target === apiModal) toggleModal(apiModal, false);
+      });
+
+      copyApiBtn?.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(apiEndpointText?.textContent || "");
+          copyApiBtn.textContent = "Copied!";
+          setTimeout(() => {
+            copyApiBtn.textContent = "Copy";
+          }, 1500);
+        } catch {
+          copyApiBtn.textContent = "Copy";
+        }
+      });
+
+      logoutBtn?.addEventListener("click", () => {
+        if (confirm("Are you sure you want to logout?")) {
+          alert("Logged out successfully.");
+        }
+      });
+
+      function setDownloadStatus(text, show = true) {
+        if (!downloadStatusEl) return;
+        downloadStatusEl.textContent = text;
+        downloadStatusEl.classList.toggle("visible", show && Boolean(text));
+      }
+
+      function getLeagueCheckboxes() {
+        return Array.from(document.querySelectorAll('input[name="leagueSport"]'));
+      }
+
+      function updateToggleAllLabel() {
+        if (!toggleAllLeaguesBtn) return;
+        const boxes = getLeagueCheckboxes();
+        const allChecked = boxes.length > 0 && boxes.every((b) => b.checked);
+        toggleAllLeaguesBtn.textContent = allChecked ? "Clear All" : "Select All";
+      }
+
+      openDownloadModalBtn?.addEventListener("click", () => {
+        if (scheduleDateInput && !scheduleDateInput.value) {
+          scheduleDateInput.value = getTodayYmd();
+        }
+        setDownloadStatus("", false);
+        updateToggleAllLabel();
+        toggleModal(scheduleModal, true);
+      });
+
+      closeScheduleModalBtn?.addEventListener("click", () => toggleModal(scheduleModal, false));
+      cancelScheduleModalBtn?.addEventListener("click", () => toggleModal(scheduleModal, false));
+
+      scheduleModal?.addEventListener("click", (e) => {
+        if (e.target === scheduleModal) toggleModal(scheduleModal, false);
+      });
+
+      document.getElementById("leagueGrid")?.addEventListener("change", updateToggleAllLabel);
+
+      toggleAllLeaguesBtn?.addEventListener("click", () => {
+        const boxes = getLeagueCheckboxes();
+        const shouldCheck = !boxes.every((b) => b.checked);
+        for (const box of boxes) {
+          box.checked = shouldCheck;
+        }
+        updateToggleAllLabel();
+      });
+
+      scheduleForm?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (isSaving) return;
+
+        const selectedSports = getLeagueCheckboxes()
+          .filter((b) => b.checked)
+          .map((b) => b.value);
+
+        if (selectedSports.length === 0) {
+          setDownloadStatus("Please select at least 1 league.", true);
+          return;
+        }
+
+        const selectedDate = scheduleDateInput?.value || getTodayYmd();
+        const espnDates = selectedDate.replace(/-/g, "");
+
+        isSaving = true;
+        if (submitScheduleBtn) {
+          submitScheduleBtn.disabled = true;
+          submitScheduleBtn.textContent = "Downloading...";
+        }
+        setDownloadStatus(`Fetching schedule for ${selectedDate}...`, true);
+
+        try {
+          const allImported = [];
+          const summaryParts = [];
+
+          const results = await Promise.all(
+            selectedSports.map(async (sportKey) => {
+              const label = SPORT_CONFIGS[sportKey]?.label || sportKey;
+              try {
+                const espnData = await fetchEspnSchedule(sportKey, espnDates);
+                const list = parseEspnEvents(espnData, selectedDate, sportKey);
+                return { label, list, error: null };
+              } catch (err) {
+                return { label, list: [], error: err?.message || "Failed" };
+              }
+            })
+          );
+
+          for (const res of results) {
+            if (res.error) {
+              summaryParts.push(`${res.label}: error`);
+            } else {
+              summaryParts.push(`${res.label}: ${res.list.length}`);
+              allImported.push(...res.list);
+            }
+          }
+
+          if (allImported.length === 0) {
+            setDownloadStatus(`No matches found on ${selectedDate} (${summaryParts.join(", ")}).`, true);
+            return;
+          }
+
+          const saveRes = await fetch("/api/matches", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ matches: allImported }),
+          });
+          const saveData = await saveRes.json();
+          if (!saveRes.ok) {
+            throw new Error(saveData?.error || "Failed to save downloaded matches.");
+          }
+
+          if (Array.isArray(saveData.matches)) {
+            matches = saveData.matches;
+            render();
+          } else {
+            await syncFromServer();
+          }
+
+          setDownloadStatus(
+            `Saved ${saveData.added} new matches (${saveData.skipped} already in DB). [${summaryParts.join(" | ")}]`,
+            true
+          );
+        } catch (err) {
+          setDownloadStatus(err?.message || "Failed to download schedule.", true);
+        } finally {
+          isSaving = false;
+          if (submitScheduleBtn) {
+            submitScheduleBtn.disabled = false;
+            submitScheduleBtn.textContent = "Download";
+          }
+        }
+      });
+
+      openDeleteAllModalBtn?.addEventListener("click", () => {
+        toggleModal(deleteAllModal, true);
+      });
+
+      closeDeleteAllModalBtn?.addEventListener("click", () => toggleModal(deleteAllModal, false));
+      cancelDeleteAllModalBtn?.addEventListener("click", () => toggleModal(deleteAllModal, false));
+
+      deleteAllModal?.addEventListener("click", (e) => {
+        if (e.target === deleteAllModal) toggleModal(deleteAllModal, false);
+      });
+
+      confirmDeleteAllBtn?.addEventListener("click", async () => {
+        if (isSaving) return;
+        isSaving = true;
+        confirmDeleteAllBtn.disabled = true;
+        confirmDeleteAllBtn.textContent = "Deleting...";
+        try {
+          const res = await fetch("/api/matches?all=true", { method: "DELETE" });
+          const data = await res.json();
+          if (!res.ok) {
+            throw new Error(data?.error || "Failed to delete all matches.");
+          }
+          matches = [];
+          render();
+          toggleModal(deleteAllModal, false);
+        } catch (err) {
+          alert(err?.message || "Could not delete all matches.");
+        } finally {
+          isSaving = false;
+          confirmDeleteAllBtn.disabled = false;
+          confirmDeleteAllBtn.textContent = "Confirm Delete";
+        }
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          toggleModal(matchModal, false);
+          toggleModal(scheduleModal, false);
+          toggleModal(deleteAllModal, false);
+          toggleModal(apiModal, false);
+        }
+      });
+
+      render();
+
+      setInterval(() => {
+        const anyModalOpen =
+          matchModal?.classList.contains("open") ||
+          scheduleModal?.classList.contains("open") ||
+          deleteAllModal?.classList.contains("open") ||
+          apiModal?.classList.contains("open");
+        if (!document.hidden && !anyModalOpen && !isSaving) {
+          syncFromServer();
+        }
+      }, 4000);
+
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) syncFromServer();
+      });
+    </script>
+  </body>
+</html>
