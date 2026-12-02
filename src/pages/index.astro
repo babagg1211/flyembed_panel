@@ -6,7 +6,7 @@ let initialMatches = [];
 try {
   const db = Astro.locals?.runtime?.env?.DB;
   if (db) {
-    initialMatches = await listMatches(db);
+    initialMatches = await listMatches(db, Astro.url.origin);
   }
 } catch {
   initialMatches = [];
@@ -121,12 +121,13 @@ const initialMatchesJson = JSON.stringify(initialMatches).replace(/</g, "\\u003c
                 <th>League</th>
                 <th>Date &amp; Time</th>
                 <th>Iframe / Stream</th>
+                <th>Thumbnail</th>
                 <th>Actions</th>
               </tr>
             </thead>
             <tbody id="matchTableBody">
               <tr>
-                <td colspan="7" class="empty-row">No matches added yet. Click "Add Match" to add one.</td>
+                <td colspan="8" class="empty-row">No matches added yet. Click "Add Match" to add one.</td>
               </tr>
             </tbody>
           </table>
@@ -698,6 +699,303 @@ const initialMatchesJson = JSON.stringify(initialMatches).replace(/</g, "\\u003c
         `;
       }
 
+      function renderThumbCell(match, index) {
+        if (match.thumbnail) {
+          return `
+            <div class="thumb-cell">
+              <a href="${escapeHtml(match.thumbnail)}" target="_blank" rel="noopener noreferrer" class="thumb-preview" title="Open PNG Thumbnail">
+                <img src="${escapeHtml(match.thumbnail)}" alt="${escapeHtml(match.teamOne)} vs ${escapeHtml(match.teamTwo)} thumbnail" />
+              </a>
+              <button type="button" class="btn btn-sm btn-thumb-regen" data-thumb-index="${index}" title="Regenerate Thumbnail">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                  <path d="M3 3v5h5"></path>
+                  <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+                  <path d="M16 16h5v5"></path>
+                </svg>
+              </button>
+            </div>
+          `;
+        }
+        return `
+          <button type="button" class="btn btn-sm btn-thumb" data-thumb-index="${index}">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="14" rx="2"></rect>
+              <circle cx="8.5" cy="10.5" r="1.5"></circle>
+              <path d="m21 15-5-5L5 19"></path>
+            </svg>
+            Generate Thumbnail
+          </button>
+        `;
+      }
+
+      function loadImageSafe(url) {
+        return new Promise((resolve) => {
+          if (!url || !url.trim()) {
+            resolve(null);
+            return;
+          }
+          const clean = url.trim();
+          const src =
+            clean.startsWith("data:") || clean.startsWith("/")
+              ? clean
+              : `/flyembed/logo?url=${encodeURIComponent(clean)}`;
+          const img = new Image();
+          img.crossOrigin = "anonymous";
+          img.onload = () => resolve(img);
+          img.onerror = () => resolve(null);
+          img.src = src;
+        });
+      }
+
+      function hashFallbackColor(name, alt) {
+        const palette = ["#8b1d3d", "#1d3557", "#1b5e3a", "#4a2c6b", "#7c4a15", "#243b6b"];
+        let h = alt ? 3 : 0;
+        const text = String(name || "Team");
+        for (let i = 0; i < text.length; i++) {
+          h = (h * 31 + text.charCodeAt(i)) >>> 0;
+        }
+        return palette[h % palette.length];
+      }
+
+      function sampleDominantColor(img, fallbackHex) {
+        if (!img) return fallbackHex;
+        try {
+          const sampleCanvas = document.createElement("canvas");
+          sampleCanvas.width = 48;
+          sampleCanvas.height = 48;
+          const sctx = sampleCanvas.getContext("2d");
+          if (!sctx) return fallbackHex;
+          sctx.drawImage(img, 0, 0, 48, 48);
+          const pixels = sctx.getImageData(0, 0, 48, 48).data;
+
+          const buckets = new Map();
+          for (let i = 0; i < pixels.length; i += 4) {
+            const r = pixels[i];
+            const g = pixels[i + 1];
+            const b = pixels[i + 2];
+            const a = pixels[i + 3];
+            if (a < 140) continue;
+
+            const max = Math.max(r, g, b);
+            const min = Math.min(r, g, b);
+            const sat = max === 0 ? 0 : (max - min) / max;
+            const lum = (r * 0.299 + g * 0.587 + b * 0.114) / 255;
+
+            if (lum > 0.88 && sat < 0.2) continue;
+            if (lum < 0.08 && sat < 0.2) continue;
+
+            const key = `${Math.round(r / 24) * 24},${Math.round(g / 24) * 24},${Math.round(b / 24) * 24}`;
+            const score = 1 + sat * 4;
+            const entry = buckets.get(key) || { score: 0, r: 0, g: 0, b: 0, count: 0 };
+            entry.score += score;
+            entry.r += r;
+            entry.g += g;
+            entry.b += b;
+            entry.count += 1;
+            buckets.set(key, entry);
+          }
+
+          let best = null;
+          for (const entry of buckets.values()) {
+            if (!best || entry.score > best.score) best = entry;
+          }
+          if (!best || best.count === 0) return fallbackHex;
+
+          let r = Math.round(best.r / best.count);
+          let g = Math.round(best.g / best.count);
+          let b = Math.round(best.b / best.count);
+
+          const avgLum = (r * 0.299 + g * 0.587 + b * 0.114) / 255;
+          if (avgLum > 0.68) {
+            r = Math.round(r * 0.62);
+            g = Math.round(g * 0.62);
+            b = Math.round(b * 0.62);
+          } else if (avgLum < 0.16) {
+            r = Math.min(255, Math.round(r * 1.45 + 22));
+            g = Math.min(255, Math.round(g * 1.45 + 22));
+            b = Math.min(255, Math.round(b * 1.45 + 22));
+          }
+
+          return `rgb(${r}, ${g}, ${b})`;
+        } catch {
+          return fallbackHex;
+        }
+      }
+
+      function shadeRgb(color, factor) {
+        const match = color.match(/\d+/g);
+        if (!match || match.length < 3) return color;
+        const r = Math.max(0, Math.min(255, Math.round(Number(match[0]) * factor)));
+        const g = Math.max(0, Math.min(255, Math.round(Number(match[1]) * factor)));
+        const b = Math.max(0, Math.min(255, Math.round(Number(match[2]) * factor)));
+        return `rgb(${r}, ${g}, ${b})`;
+      }
+
+      function hexToRgbCss(hex) {
+        const clean = hex.replace("#", "");
+        const r = parseInt(clean.slice(0, 2), 16);
+        const g = parseInt(clean.slice(2, 4), 16);
+        const b = parseInt(clean.slice(4, 6), 16);
+        return `rgb(${r}, ${g}, ${b})`;
+      }
+
+      function normalizeRgb(color) {
+        return color.startsWith("#") ? hexToRgbCss(color) : color;
+      }
+
+      function drawContain(ctx, img, cx, cy, maxW, maxH) {
+        const iw = img.naturalWidth || img.width;
+        const ih = img.naturalHeight || img.height;
+        if (!iw || !ih) return;
+        const scale = Math.min(maxW / iw, maxH / ih);
+        const w = iw * scale;
+        const h = ih * scale;
+        ctx.drawImage(img, cx - w / 2, cy - h / 2, w, h);
+      }
+
+      function drawInitialsBadge(ctx, text, cx, cy) {
+        const initials = getInitials(text);
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, 72, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
+        ctx.stroke();
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "700 44px Outfit, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(initials, cx, cy + 2);
+        ctx.restore();
+      }
+
+      async function buildMatchThumbnailDataUrl(match) {
+        const W = 800;
+        const H = 450;
+        const topX = 424;
+        const botX = 376;
+
+        const [img1, img2, imgLeague] = await Promise.all([
+          loadImageSafe(match.teamOneLogo),
+          loadImageSafe(match.teamTwoLogo),
+          loadImageSafe(match.leagueLogo),
+        ]);
+
+        const c1 = normalizeRgb(sampleDominantColor(img1, hashFallbackColor(match.teamOne, false)));
+        const c2 = normalizeRgb(sampleDominantColor(img2, hashFallbackColor(match.teamTwo, true)));
+
+        const canvas = document.createElement("canvas");
+        canvas.width = W;
+        canvas.height = H;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) throw new Error("Canvas unsupported");
+
+        // Left team half
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(topX, 0);
+        ctx.lineTo(botX, H);
+        ctx.lineTo(0, H);
+        ctx.closePath();
+        ctx.clip();
+        const grad1 = ctx.createLinearGradient(0, 0, topX, H);
+        grad1.addColorStop(0, shadeRgb(c1, 1.08));
+        grad1.addColorStop(1, shadeRgb(c1, 0.56));
+        ctx.fillStyle = grad1;
+        ctx.fillRect(0, 0, topX + 10, H);
+
+        const glow1 = ctx.createRadialGradient(195, 225, 10, 195, 225, 175);
+        glow1.addColorStop(0, "rgba(255, 255, 255, 0.16)");
+        glow1.addColorStop(1, "rgba(255, 255, 255, 0)");
+        ctx.fillStyle = glow1;
+        ctx.fillRect(0, 0, topX + 10, H);
+        ctx.restore();
+
+        // Right team half
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(topX, 0);
+        ctx.lineTo(W, 0);
+        ctx.lineTo(W, H);
+        ctx.lineTo(botX, H);
+        ctx.closePath();
+        ctx.clip();
+        const grad2 = ctx.createLinearGradient(botX, 0, W, H);
+        grad2.addColorStop(0, shadeRgb(c2, 1.05));
+        grad2.addColorStop(1, shadeRgb(c2, 0.54));
+        ctx.fillStyle = grad2;
+        ctx.fillRect(botX - 10, 0, W - botX + 20, H);
+
+        const glow2 = ctx.createRadialGradient(605, 225, 10, 605, 225, 175);
+        glow2.addColorStop(0, "rgba(255, 255, 255, 0.16)");
+        glow2.addColorStop(1, "rgba(255, 255, 255, 0)");
+        ctx.fillStyle = glow2;
+        ctx.fillRect(botX - 10, 0, W - botX + 20, H);
+        ctx.restore();
+
+        // Center diagonal border
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(topX, 0);
+        ctx.lineTo(botX, H);
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.78)";
+        ctx.stroke();
+        ctx.restore();
+
+        // Team logos with subtle drop shadow
+        ctx.save();
+        ctx.shadowColor = "rgba(0, 0, 0, 0.42)";
+        ctx.shadowBlur = 18;
+        ctx.shadowOffsetY = 6;
+        if (img1) {
+          drawContain(ctx, img1, 195, 225, 190, 190);
+        } else {
+          drawInitialsBadge(ctx, match.teamOne, 195, 225);
+        }
+        if (img2) {
+          drawContain(ctx, img2, 605, 225, 190, 190);
+        } else {
+          drawInitialsBadge(ctx, match.teamTwo, 605, 225);
+        }
+        ctx.restore();
+
+        // Center league logo on diagonal border
+        if (imgLeague) {
+          ctx.save();
+          ctx.fillStyle = "rgba(9, 9, 11, 0.72)";
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(400 - 30, 225 - 38, 60, 76, 12);
+          ctx.fill();
+          ctx.stroke();
+          drawContain(ctx, imgLeague, 400, 225, 44, 60);
+          ctx.restore();
+        } else if (match.league) {
+          ctx.save();
+          ctx.fillStyle = "rgba(9, 9, 11, 0.85)";
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(400 - 26, 225 - 26, 52, 52, 12);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "700 18px Outfit, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(getInitials(match.league), 400, 226);
+          ctx.restore();
+        }
+
+        return canvas.toDataURL("image/png");
+      }
+
       function getNextMatchId() {
         const numericIds = matches
           .map((m) => Number(m.id))
@@ -716,7 +1014,7 @@ const initialMatchesJson = JSON.stringify(initialMatches).replace(/</g, "\\u003c
         if (matches.length === 0) {
           matchTableBody.innerHTML = `
             <tr>
-              <td colspan="7" class="empty-row">No matches added yet. Click "Add Match" to add one.</td>
+              <td colspan="8" class="empty-row">No matches added yet. Click "Add Match" to add one.</td>
             </tr>
           `;
           return;
@@ -754,6 +1052,7 @@ const initialMatchesJson = JSON.stringify(initialMatches).replace(/</g, "\\u003c
                   </div>
                 </td>
                 <td>${renderStreamCell(match.iframeUrl)}</td>
+                <td>${renderThumbCell(match, index)}</td>
                 <td>
                   <div class="action-btns">
                     <button type="button" class="btn btn-sm btn-edit" data-edit-index="${index}">
@@ -887,6 +1186,40 @@ const initialMatchesJson = JSON.stringify(initialMatches).replace(/</g, "\\u003c
       matchTableBody?.addEventListener("click", async (e) => {
         const target = e.target;
         if (!(target instanceof Element)) return;
+
+        const thumbBtn = target.closest("[data-thumb-index]");
+        if (thumbBtn) {
+          const index = Number(thumbBtn.getAttribute("data-thumb-index"));
+          if (Number.isNaN(index)) return;
+          const match = matches[index];
+          if (!match) return;
+
+          const prevHtml = thumbBtn.innerHTML;
+          thumbBtn.setAttribute("disabled", "true");
+          if (thumbBtn.classList.contains("btn-thumb")) {
+            thumbBtn.textContent = "Generating...";
+          }
+
+          try {
+            const pngDataUrl = await buildMatchThumbnailDataUrl(match);
+            const res = await fetch("/flyembed/thumbnail", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ id: match.id, pngDataUrl }),
+            });
+            const data = await res.json();
+            if (!res.ok) {
+              throw new Error(data?.error || "Failed to save thumbnail.");
+            }
+            matches[index].thumbnail = `${data.thumbnail}?t=${Date.now()}`;
+            render();
+          } catch (err) {
+            alert(err?.message || "Could not generate thumbnail.");
+            thumbBtn.removeAttribute("disabled");
+            thumbBtn.innerHTML = prevHtml;
+          }
+          return;
+        }
 
         const editBtn = target.closest("[data-edit-index]");
         if (editBtn) {

@@ -261,6 +261,56 @@ body {
   white-space: nowrap;
 }
 
+.thumb-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.thumb-preview {
+  display: inline-block;
+  width: 84px;
+  height: 48px;
+  border-radius: 8px;
+  border: 1.5px dashed #2e2e32;
+  overflow: hidden;
+  flex-shrink: 0;
+  transition: border-color 0.15s ease;
+}
+
+.thumb-preview:hover {
+  border-color: #52525b;
+}
+
+.thumb-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.btn-thumb {
+  border-color: #2e2e32;
+  color: #fafafa;
+  white-space: nowrap;
+}
+
+.btn-thumb:hover {
+  border-color: #52525b;
+}
+
+.btn-thumb-regen {
+  padding: 6px 8px;
+  border-color: #2e2e32;
+  color: #a1a1aa;
+}
+
+.btn-thumb-regen:hover {
+  border-color: #52525b;
+  color: #fafafa;
+}
+
 /* Matches Table Card (No Background, Dashed Borders Only) */
 .table-card {
   background-color: transparent;

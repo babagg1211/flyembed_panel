@@ -53,13 +53,14 @@ function bindInsert(stmt, payload) {
   );
 }
 
-export async function GET({ locals }) {
+export async function GET({ request, locals }) {
   try {
     const db = locals?.runtime?.env?.DB;
     if (!db) {
       return json({ error: "D1 database binding (DB) not configured." }, 500);
     }
-    const matches = await listMatches(db);
+    const origin = new URL(request.url).origin;
+    const matches = await listMatches(db, origin);
     return json({ matches }, 200);
   } catch (err) {
     return json({ error: err?.message || "Failed to fetch matches." }, 500);
@@ -74,6 +75,7 @@ export async function POST({ request, locals }) {
     }
     await ensureMatchesTable(db);
 
+    const origin = new URL(request.url).origin;
     const body = await request.json();
 
     if (Array.isArray(body?.matches)) {
@@ -98,7 +100,7 @@ export async function POST({ request, locals }) {
         }
       }
 
-      const matches = await listMatches(db);
+      const matches = await listMatches(db, origin);
       return json(
         {
           added: toInsert.length,
@@ -118,7 +120,8 @@ export async function POST({ request, locals }) {
     const inserted = await db
       .prepare(
         `${INSERT_SQL}
-         RETURNING id, league, league_logo, team_one, team_one_logo, team_two, team_two_logo, time, date, iframe_url`
+         RETURNING id, league, league_logo, team_one, team_one_logo, team_two, team_two_logo, time, date, iframe_url,
+                   CASE WHEN length(thumbnail_png) > 0 THEN 1 ELSE 0 END AS has_thumb`
       )
       .bind(
         payload.id,
@@ -134,7 +137,7 @@ export async function POST({ request, locals }) {
       )
       .first();
 
-    return json({ match: mapMatchRow(inserted) }, 201);
+    return json({ match: mapMatchRow(inserted, origin) }, 201);
   } catch (err) {
     return json({ error: err?.message || "Failed to create match." }, 500);
   }
@@ -148,6 +151,7 @@ export async function PUT({ request, locals }) {
     }
     await ensureMatchesTable(db);
 
+    const origin = new URL(request.url).origin;
     const body = await request.json();
     const targetId = String(body?.targetId || body?.id || "").trim();
     if (!targetId) {
@@ -165,7 +169,8 @@ export async function PUT({ request, locals }) {
         `UPDATE matches
          SET id = ?, league = ?, league_logo = ?, team_one = ?, team_one_logo = ?, team_two = ?, team_two_logo = ?, time = ?, date = ?, iframe_url = ?
          WHERE uid = (SELECT uid FROM matches WHERE id = ? ORDER BY uid DESC LIMIT 1)
-         RETURNING id, league, league_logo, team_one, team_one_logo, team_two, team_two_logo, time, date, iframe_url`
+         RETURNING id, league, league_logo, team_one, team_one_logo, team_two, team_two_logo, time, date, iframe_url,
+                   CASE WHEN length(thumbnail_png) > 0 THEN 1 ELSE 0 END AS has_thumb`
       )
       .bind(
         payload.id,
@@ -186,7 +191,7 @@ export async function PUT({ request, locals }) {
       return json({ error: "Match not found." }, 404);
     }
 
-    return json({ match: mapMatchRow(updated) }, 200);
+    return json({ match: mapMatchRow(updated, origin) }, 200);
   } catch (err) {
     return json({ error: err?.message || "Failed to update match." }, 500);
   }

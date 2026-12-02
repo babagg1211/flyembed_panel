@@ -10,5 +10,6 @@ CREATE TABLE IF NOT EXISTS matches (
   time TEXT NOT NULL,
   date TEXT NOT NULL,
   iframe_url TEXT NOT NULL DEFAULT '',
+  thumbnail_png TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
