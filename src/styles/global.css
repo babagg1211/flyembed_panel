@@ -13,7 +13,6 @@ body {
   color-scheme: dark;
 }
 
-/* Header */
 .header {
   background-color: transparent;
   border-bottom: 1.5px dashed #222222;
@@ -40,14 +39,12 @@ body {
   color: #fafafa;
 }
 
-/* Main Container (Full Width) */
 .container {
   width: 100%;
   margin: 18px 0;
   padding: 0 28px;
 }
 
-/* Top Boxes Row */
 .top-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -126,7 +123,6 @@ body {
   font-size: 13px;
 }
 
-/* Buttons (Dashed Border, No Background, Dark #222/#333 Borders) */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -311,7 +307,6 @@ body {
   color: #fafafa;
 }
 
-/* Matches Table Card (No Background, Dashed Borders Only) */
 .table-card {
   background-color: transparent;
   border: 1.5px dashed #222222;
@@ -419,7 +414,6 @@ tbody tr:hover {
   color: #fafafa;
 }
 
-/* League & Teams Cells */
 .entity-cell {
   display: inline-flex;
   align-items: center;
@@ -531,7 +525,6 @@ tbody tr:hover {
   padding: 52px 24px;
 }
 
-/* Modal */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -787,7 +780,6 @@ tbody tr:hover {
   display: block;
 }
 
-/* Delete All Confirm Modal */
 .confirm-body {
   text-align: center;
 }
@@ -820,7 +812,6 @@ tbody tr:hover {
   color: #a1a1aa;
 }
 
-/* Responsive */
 @media (max-width: 900px) {
   .header {
     padding: 16px 18px;
@@ -857,4 +848,96 @@ tbody tr:hover {
     padding-left: 16px;
     padding-right: 16px;
   }
+}
+
+.login-shell {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background-color: #09090b;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 430px;
+  border: 1.5px dashed #222222;
+  border-radius: 16px;
+  background-color: #09090b;
+  overflow: hidden;
+}
+
+.login-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 24px 28px;
+  border-bottom: 1.5px dashed #222222;
+}
+
+.login-badge {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border-radius: 11px;
+  border: 1.5px dashed #2e2e32;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fafafa;
+}
+
+.login-title {
+  font-family: "Outfit", sans-serif;
+  font-size: 22px;
+  font-weight: 700;
+  color: #fafafa;
+  line-height: 1.2;
+}
+
+.login-sub {
+  margin-top: 3px;
+  font-size: 12.5px;
+  color: #a1a1aa;
+}
+
+.login-body {
+  padding: 26px 28px 28px;
+}
+
+.login-alert {
+  margin-bottom: 16px;
+  padding: 11px 14px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.login-alert code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  color: #fafafa;
+}
+
+.login-alert-error {
+  border: 1.5px dashed #7f1d1d;
+  color: #f87171;
+}
+
+.login-alert-warn {
+  border: 1.5px dashed #52525b;
+  color: #e4e4e7;
+}
+
+.login-btn {
+  width: 100%;
+  margin-top: 6px;
+  padding: 11px 18px;
+  justify-content: center;
+}
+
+.login-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
